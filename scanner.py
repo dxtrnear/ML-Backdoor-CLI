@@ -84,10 +84,20 @@ def main() -> None:
         action="store_true",
         help="Show detailed per-step logs",
     )
+    parser.add_argument(
+        "--debug",
+        action="store_true",
+        help="Show all debug-level logs (very verbose)",
+    )
     args = parser.parse_args()
 
     # ── logging setup ────────────────────────────────────────────────────
-    log_level = logging.DEBUG if args.verbose else logging.INFO
+    if args.debug:
+        log_level = logging.DEBUG
+    elif args.verbose:
+        log_level = logging.INFO
+    else:
+        log_level = logging.WARNING
     logging.basicConfig(
         level=log_level,
         format="%(levelname)s %(name)s: %(message)s",
@@ -99,14 +109,12 @@ def main() -> None:
     # ── auto-detect mode ─────────────────────────────────────────────────
     if args.mode is None:
         args.mode = "activation-clustering" if args.data else "neural-cleanse"
-        logging.info("Auto-selected mode: %s", args.mode)
 
     # ── run detector ─────────────────────────────────────────────────────
     if args.mode == "neural-cleanse":
         if args.data:
             test_images = _load_images(args.data)
         else:
-            logging.info("No --data provided; generating random images")
             test_images = _generate_random_images(args.model)
 
         result = neural_cleanse.detect(

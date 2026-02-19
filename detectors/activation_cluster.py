@@ -15,16 +15,13 @@ import tensorflow as tf
 from sklearn.cluster import KMeans
 from sklearn.decomposition import PCA
 
+from config import AC_PCA_COMPONENTS, AC_SUSPECT_RATIO_THRESHOLD
 from utils.model_loader import load_model
 
 logger = logging.getLogger(__name__)
 
-# Minority cluster ratio below this threshold is flagged as suspicious
-_SUSPECT_RATIO_THRESHOLD = 0.35
 # Minimum samples in a class to attempt clustering
 _MIN_SAMPLES = 4
-# PCA components for dimensionality reduction (None = auto)
-_PCA_COMPONENTS = 10
 
 
 def detect(
@@ -78,8 +75,8 @@ def detect(
         cls_features = features[cls_mask]
 
         # Optional PCA to stabilize clustering on high-dimensional features
-        if cls_features.shape[1] > _PCA_COMPONENTS:
-            n_components = min(_PCA_COMPONENTS, len(cls_indices) - 1)
+        if cls_features.shape[1] > AC_PCA_COMPONENTS:
+            n_components = min(AC_PCA_COMPONENTS, len(cls_indices) - 1)
             cls_features = PCA(n_components=n_components).fit_transform(cls_features)
 
         cluster_labels = KMeans(
@@ -104,7 +101,7 @@ def detect(
             )
 
         # flag minority cluster as suspicious if ratio is low enough
-        if minority_ratio < _SUSPECT_RATIO_THRESHOLD and minority_count > 0:
+        if minority_ratio < AC_SUSPECT_RATIO_THRESHOLD and minority_count > 0:
             minority_mask = cluster_labels == minority_label
             suspect_in_class = cls_indices[minority_mask]
             suspect_indices.extend(suspect_in_class.tolist())
